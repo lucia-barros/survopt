@@ -9,7 +9,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 | 0. Mathematics | `phase-0-math` | done — `docs/math.md` written and self-reviewed |
 | 1. Scaffold + data | `phase-1-scaffold` | done — CI green, merged |
 | 2. Risk sets + likelihood | `phase-2-risksets` | done — CI green, merged |
-| 3. Newton–Raphson | `phase-3-newton` | not started |
+| 3. Newton–Raphson | `phase-3-newton` | done — CI green, merged |
 | 4. Elastic-net path | `phase-4-elasticnet` | not started |
 | 5. Baseline hazard + metrics | `phase-5-metrics` | not started |
 | 6. Experiments + README | `phase-6-experiments` | not started |
@@ -58,11 +58,26 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
   (log-log slopes, n ≥ 1e4) and `results/figures/scaling_risksets.png`.
 - Walkthroughs 01 and 02 use numbers printed by `scripts/walkthrough_example.py`.
 
+## Phase 3 notes
+
+- `survopt.newton.fit_newton`: Cholesky Newton direction, Armijo backtracking,
+  stop on half squared Newton decrement ≤ tol (or rounding level of f).
+- Agreement (tests): lifelines (Efron, unpenalised and ridge with its
+  standardisation convention) on rossi, gbsg2, whas500, veterans, flchain, rtol
+  1e-6 for coefficients and standard errors (measured ~1e-8 when lifelines runs
+  with `precision=1e-12`); scikit-survival `CoxPHSurvivalAnalysis` with Breslow and
+  Efron, alpha 0 and 10.
+- Quadratic convergence: test asserts d_{t+1} ≤ d_t² in the local phase;
+  `python scripts/convergence.py` → `results/convergence_newton.csv`, figure.
+- Separation: flagged by η-range > 30 or a linear tail of decrements (math.md
+  §6.5); exact LP certificate `separation_certificate` (O(n²) pairs).
+
 ## Known issues
 
 None yet.
 
 ## Next step
 
-Phase 3: Newton–Raphson (unpenalised and ridge) with backtracking, convergence
-diagnostics, separation detection; agreement with lifelines and scikit-survival.
+Phase 4: elastic-net coordinate descent (1-D proximal Newton + Armijo), path
+with warm starts, sequential strong rule, KKT check and re-fit; agreement with
+scikit-survival `CoxnetSurvivalAnalysis`.
