@@ -330,7 +330,7 @@ def integrated_brier_contributions(
     survival: ArrayLike,
     times: ArrayLike,
 ) -> NDArray[np.float64]:
-    """Per-subject contributions whose mean is the integrated Brier score.
+    """Per-subject contributions (eq. 12.2) whose mean is the integrated Brier score.
 
     Because ``G`` comes from the training data, BS(t) in eq. (10.6) is an average of
     per-subject terms, and so is its trapezoid integral (10.7). Returns shape (n,);

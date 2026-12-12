@@ -53,7 +53,7 @@ def cv_log_likelihood_path(
     rng: np.random.Generator,
     tol: float = 1e-7,
 ) -> NDArray[np.float64]:
-    """Cross-validated partial log-likelihood for every ``lambda`` (Verweij & van Houwelingen).
+    """Cross-validated partial log-likelihood (eq. 12.1) for every ``lambda``.
 
     ``cvl(lambda) = sum_k [ l(beta_{-k}) - l_{-k}(beta_{-k}) ]``, where ``beta_{-k}`` is
     fitted without fold k, ``l`` is the log partial likelihood of all the data passed
