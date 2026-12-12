@@ -85,7 +85,10 @@ def lasso_example() -> None:
     )
     for lam, beta, kkt in zip(path.lambdas, path.coefs, path.kkt_max_violation, strict=True):
         print(f"lambda = {lam:.6f}: beta = {beta[0]:.6f}  (max KKT violation {kkt:.1e})")
-    print("F after each accepted update at lambda_max / 2:", [round(float(v), 8) for v in path.traces[1]])
+    print(
+        "F after each accepted update at lambda_max / 2:",
+        [round(float(v), 8) for v in path.traces[1]],
+    )
 
 
 if __name__ == "__main__":
