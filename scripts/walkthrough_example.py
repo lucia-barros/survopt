@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from survopt.likelihood import CoxState
+from survopt.newton import fit_newton
 from survopt.risksets import build_risk_sets, event_group_sums, reverse_cumsum, risk_set_sums
 
 TIME = np.array([4.0, 2.0, 6.0, 2.0, 2.0])
@@ -51,5 +52,19 @@ def main() -> None:
         print("Hessian                     :", state.hessian(X))
 
 
+def newton_example() -> None:
+    """Walkthrough 3: Newton iterations on the five-patient example (Efron ties)."""
+    result = fit_newton(X, TIME, EVENT, ties="efron", tol=0.0, gradient_tol=0.0)
+    print("\n== Newton-Raphson, Efron ties, from beta = 0 ==")
+    for h in result.history:
+        print(
+            f"iteration {h.iteration}: objective {h.objective:.10f}  "
+            f"decrement^2 {h.newton_decrement_sq:.3e}  step {h.step_size}"
+        )
+    print("beta_hat =", np.round(result.coef, 6), " se =", np.round(result.standard_errors, 6))
+    print("status   =", result.status)
+
+
 if __name__ == "__main__":
     main()
+    newton_example()
