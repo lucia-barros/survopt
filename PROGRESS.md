@@ -11,7 +11,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 | 2. Risk sets + likelihood | `phase-2-risksets` | done — CI green, merged |
 | 3. Newton–Raphson | `phase-3-newton` | done — CI green, merged |
 | 4. Elastic-net path | `phase-4-elasticnet` | done — CI green, merged |
-| 5. Baseline hazard + metrics | `phase-5-metrics` | not started |
+| 5. Baseline hazard + metrics | `phase-5-metrics` | done — CI green, merged |
 | 6. Experiments + README | `phase-6-experiments` | not started |
 
 ## Phase 0 notes
@@ -87,6 +87,23 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
   scikit-survival's own KKT residual ~5e-7); monotone F; agreement with Newton in
   the lasso→0 and ridge limits.
 
+## Phase 5 notes
+
+- `survopt.baseline.breslow_estimator` (stored relative to the largest training η,
+  overflow-safe), `survopt.model.CoxPH` / `ElasticNetCox` (standardises internally,
+  reports coefficients on the original scale), `survopt.metrics` (KM, reverse KM,
+  Harrell, Uno, cumulative/dynamic AUC, Brier, IBS, calibration).
+- Every metric equals scikit-survival to rtol 1e-12 on the same inputs (real data
+  splits and Hypothesis data with ties); baseline equals scikit-survival's
+  `BreslowEstimator` (1e-10) and lifelines (1e-6, at event times: lifelines
+  interpolates between them).
+- Deliberate difference: no comparable pairs → SurvOpt raises; scikit-survival
+  returns NaN or raises.
+- Incident: phase 4 was merged into main while its lint job failed (a line made
+  too long by a `sed` after ruff ran). Fixed by `fix-walkthrough-lint` (merged,
+  CI green). Since then the full gate (ruff check, ruff format --check, pytest) is
+  run immediately before every commit and CI is checked before every merge.
+
 ## Known issues
 
 - Speed of coordinate descent: pure NumPy inside a Python loop over coordinates;
@@ -98,6 +115,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Next step
 
-Phase 5: Breslow baseline hazard, survival curves, Harrell/Uno C-index,
-cumulative/dynamic AUC, Brier score / IBS, calibration; agreement with
-scikit-survival and lifelines.
+Phase 6: experiments (repeated stratified CV with inner tuning, bootstrap CIs,
+baselines KM / lifelines Cox / RSF, stability selection, Schoenfeld PH checks,
+synthetic coefficient recovery and coverage, scaling benchmark), README generated
+from results files, walkthrough 06.
