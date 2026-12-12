@@ -10,7 +10,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 | 1. Scaffold + data | `phase-1-scaffold` | done — CI green, merged |
 | 2. Risk sets + likelihood | `phase-2-risksets` | done — CI green, merged |
 | 3. Newton–Raphson | `phase-3-newton` | done — CI green, merged |
-| 4. Elastic-net path | `phase-4-elasticnet` | not started |
+| 4. Elastic-net path | `phase-4-elasticnet` | done — CI green, merged |
 | 5. Baseline hazard + metrics | `phase-5-metrics` | not started |
 | 6. Experiments + README | `phase-6-experiments` | not started |
 
@@ -72,12 +72,32 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 - Separation: flagged by η-range > 30 or a linear tail of decrements (math.md
   §6.5); exact LP certificate `separation_certificate` (O(n²) pairs).
 
+## Phase 4 notes
+
+- `survopt.elasticnet.elastic_net_path`: 1-D proximal Newton coordinate updates
+  with exact curvature + Armijo (Tseng–Yun), warm starts, glmnet-style active-set
+  sweeps, sequential strong rule with full KKT re-check and re-fit; convergence
+  flag per λ and a `ConvergenceWarning` if `max_cycles` is hit.
+- Rounding floor: steps whose predicted decrease is below 100·eps·(1+|F|) are
+  accepted without the Armijo test (math.md §7.3); this lowered the attainable KKT
+  residual from ~1e-8 to ~1e-10–1e-13.
+- Tests: KKT ≤ 1e-6 at every λ (5 datasets × α ∈ {0.5, 1}); strong-rule
+  violations occur on a correlated synthetic design and are caught (screened =
+  unscreened path); Coxnet agreement 5e-5 (measured 5e-6, limited by
+  scikit-survival's own KKT residual ~5e-7); monotone F; agreement with Newton in
+  the lasso→0 and ridge limits.
+
 ## Known issues
 
-None yet.
+- Speed of coordinate descent: pure NumPy inside a Python loop over coordinates;
+  each update costs a few dozen NumPy calls. On the real datasets a 30-λ path takes
+  0.3–2 s, roughly 50–100× slower than scikit-survival's compiled glmnet. On highly
+  correlated designs (ρ = 0.9, p ≈ n) the last λ values need hundreds to thousands of
+  sweeps (linear convergence). A Numba inner loop is allowed by CLAUDE.md but was
+  not needed for the experiments.
 
 ## Next step
 
-Phase 4: elastic-net coordinate descent (1-D proximal Newton + Armijo), path
-with warm starts, sequential strong rule, KKT check and re-fit; agreement with
-scikit-survival `CoxnetSurvivalAnalysis`.
+Phase 5: Breslow baseline hazard, survival curves, Harrell/Uno C-index,
+cumulative/dynamic AUC, Brier score / IBS, calibration; agreement with
+scikit-survival and lifelines.
