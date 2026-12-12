@@ -1,0 +1,55 @@
+"""Print every number used in the worked examples of docs/walkthrough/.
+
+Usage: python scripts/walkthrough_example.py
+
+Five patients, one binary covariate x, beta = log 2 (so every relative risk w is
+1 or 2): two tied deaths at t = 2, one censoring at t = 2, one death at t = 4 and
+one censoring at t = 6.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from survopt.likelihood import CoxState
+from survopt.risksets import build_risk_sets, event_group_sums, reverse_cumsum, risk_set_sums
+
+TIME = np.array([4.0, 2.0, 6.0, 2.0, 2.0])
+EVENT = np.array([True, True, False, False, True])
+X = np.array([[1.0], [0.0], [0.0], [1.0], [1.0]])
+BETA = np.array([np.log(2.0)])
+
+
+def main() -> None:
+    np.set_printoptions(precision=6, suppress=True)
+    print("time  =", TIME)
+    print("event =", EVENT)
+    print("x     =", X[:, 0])
+    print("w = exp(x * log 2) =", np.exp(X @ BETA))
+    for ties in ("breslow", "efron"):
+        rs = build_risk_sets(TIME, EVENT, ties)
+        state = CoxState.from_eta(X @ BETA, rs)
+        w = np.exp(X @ BETA)  # unshifted, for readability
+        print(f"\n== {ties} ==")
+        print("sorted order (0-based)      :", rs.order)
+        print("event times tau_k           :", rs.event_times)
+        print("d_k                         :", rs.n_events)
+        print("start[k]                    :", rs.start)
+        print("w in sorted order           :", w[rs.order])
+        print("reverse cumsum of sorted w  :", reverse_cumsum(w[rs.order]))
+        print("S0_k (risk-set sums of w)   :", risk_set_sums(w, rs))
+        print("T0_k (tied-event sums of w) :", event_group_sums(w, rs))
+        print(
+            "pairs (k, c_kr)             :",
+            list(zip(rs.pair_group.tolist(), rs.pair_c.tolist(), strict=True)),
+        )
+        print("phi_kr (unshifted)          :", state.phi * np.exp(state.shift))
+        print("a_i                         :", state.a * np.exp(-state.shift))
+        print("residual delta - w a        :", state.residual)
+        print("log-likelihood              :", round(state.loglik, 6))
+        print("gradient                    :", state.gradient(X))
+        print("Hessian                     :", state.hessian(X))
+
+
+if __name__ == "__main__":
+    main()

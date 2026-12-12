@@ -8,7 +8,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 |---|---|---|
 | 0. Mathematics | `phase-0-math` | done — `docs/math.md` written and self-reviewed |
 | 1. Scaffold + data | `phase-1-scaffold` | done — CI green, merged |
-| 2. Risk sets + likelihood | `phase-2-risksets` | not started |
+| 2. Risk sets + likelihood | `phase-2-risksets` | done — CI green, merged |
 | 3. Newton–Raphson | `phase-3-newton` | not started |
 | 4. Elastic-net path | `phase-4-elasticnet` | not started |
 | 5. Baseline hazard + metrics | `phase-5-metrics` | not started |
@@ -46,11 +46,23 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
   the rate within 5 binomial standard deviations at n = 20 000.
 - No LICENSE file was added: choosing a licence is Lucía's decision.
 
+## Phase 2 notes
+
+- `survopt.risksets.build_risk_sets` (one stable sort) and `survopt.likelihood.CoxState`
+  (ℓ, ∇ℓ, ∇²ℓ, diagonal, single-coordinate derivatives) implement math.md §4–5.
+- Tests: oracle equality (rtol 1e-10/1e-12) on random heavily tied data and all
+  edge cases (all tied, no ties, all censored, single event); Hypothesis
+  finite-difference checks of gradient and Hessian for both tie methods;
+  negative semidefiniteness; overflow safety; martingale-residual identity.
+- Scaling: `python scripts/benchmark_risksets.py` → `results/scaling_risksets.json`
+  (log-log slopes, n ≥ 1e4) and `results/figures/scaling_risksets.png`.
+- Walkthroughs 01 and 02 use numbers printed by `scripts/walkthrough_example.py`.
+
 ## Known issues
 
 None yet.
 
 ## Next step
 
-Phase 2: risk-set structure, partial likelihood, gradient and Hessian, with the
-O(n^2) oracle in `tests/oracles.py`.
+Phase 3: Newton–Raphson (unpenalised and ridge) with backtracking, convergence
+diagnostics, separation detection; agreement with lifelines and scikit-survival.
