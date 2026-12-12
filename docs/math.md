@@ -431,11 +431,22 @@ the documentation and README say so.
 
 Under separation (Section 3.4) the Newton iterates move off to infinity along $u$,
 the likelihood creeps up to its supremum and the iteration "converges" only in
-the sense that the gradient becomes tiny. SurvOpt flags
-`status = "separation_suspected"` when the spread of the linear predictor
-$\max_i\eta_i - \min_i\eta_i$ exceeds a threshold (default 30, i.e. fitted hazard
-ratios beyond $e^{30}\approx 10^{13}$ between two observations). This criterion is
-invariant to rescaling the covariates. The LP (3.5) gives a certificate on demand.
+the sense that the gradient becomes tiny. Along the separating direction $u$ the
+log-likelihood behaves like $\text{const} - c\,e^{-s}$, whose Newton step is a
+constant $+1$ in $s$: the decrement shrinks only by a constant factor per
+iteration (linear convergence), whereas near a finite optimum with
+$\nabla^2 f(\beta^\star)\succ0$ the ratio $\lambda_N(\beta_{t+1})^2/\lambda_N(\beta_t)^2$ tends to
+zero (§6.3). SurvOpt therefore flags `status = "separation_suspected"` when
+
+* the spread of the linear predictor $\max_i\eta_i - \min_i\eta_i$ exceeds a
+  threshold (default 30, i.e. fitted hazard ratios beyond $e^{30}\approx 10^{13}$
+  between two observations), or
+* the stopping rule was met after at least three consecutive iterations in the
+  local phase ($\lambda_N^2 < 10^{-2}$) whose decrement ratio was $\ge 10^{-2}$
+  (a linear tail).
+
+Both criteria are invariant to rescaling the covariates. The LP (3.5) gives a
+certificate on demand.
 
 ## 7. The elastic-net objective, KKT conditions and coordinate descent
 
