@@ -1,0 +1,6 @@
+{
+  "p": 10,
+  "fast_loglik_grad_slope_n_ge_1e4": 1.106322752234761,
+  "fast_sort_slope_n_ge_1e4": 1.252611215334926,
+  "oracle_loglik_grad_slope": 2.1015286805351767
+}
