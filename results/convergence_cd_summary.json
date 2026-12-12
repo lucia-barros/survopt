@@ -1,0 +1,32 @@
+{
+  "gbsg2": {
+    "lambda": 0.003218984906968495,
+    "n_updates": 639,
+    "max_increase": 8.881784197001252e-16,
+    "kkt_max_violation_on_path": 5.23194335078081e-13
+  },
+  "whas500": {
+    "lambda": 0.005465575121154941,
+    "n_updates": 588,
+    "max_increase": 1.3322676295501878e-15,
+    "kkt_max_violation_on_path": 2.86629850713635e-13
+  },
+  "veterans": {
+    "lambda": 0.0076107151737053675,
+    "n_updates": 301,
+    "max_increase": 1.3322676295501878e-15,
+    "kkt_max_violation_on_path": 3.299349725718881e-13
+  },
+  "flchain": {
+    "lambda": 0.005047153109568094,
+    "n_updates": 420,
+    "max_increase": 1.7763568394002505e-15,
+    "kkt_max_violation_on_path": 6.096789739729047e-13
+  },
+  "rossi": {
+    "lambda": 0.001508476091923558,
+    "n_updates": 98,
+    "max_increase": 6.661338147750939e-16,
+    "kkt_max_violation_on_path": 4.35222960237314e-14
+  }
+}

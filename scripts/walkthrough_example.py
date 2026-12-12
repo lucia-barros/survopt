@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from survopt.elasticnet import elastic_net_path, lambda_max
 from survopt.likelihood import CoxState
 from survopt.newton import fit_newton
 from survopt.risksets import build_risk_sets, event_group_sums, reverse_cumsum, risk_set_sums
@@ -65,6 +66,29 @@ def newton_example() -> None:
     print("status   =", result.status)
 
 
+def lasso_example() -> None:
+    """Walkthrough 4: lasso by coordinate descent on the five-patient example (Breslow)."""
+    lam_max = lambda_max(X, TIME, EVENT, l1_ratio=1.0, ties="breslow")
+    rs = build_risk_sets(TIME, EVENT, "breslow")
+    score0 = CoxState.from_eta(np.zeros(5), rs).gradient(X)[0] / 5
+    print("\n== Lasso (l1_ratio = 1), Breslow ties ==")
+    print(f"scaled score at beta = 0: s(0) = {score0:.6f}  ->  lambda_max = |s(0)| = {lam_max:.6f}")
+    path = elastic_net_path(
+        X,
+        TIME,
+        EVENT,
+        l1_ratio=1.0,
+        ties="breslow",
+        lambdas=[lam_max, lam_max / 2, lam_max / 10],
+        tol=1e-12,
+        trace_at=[1],
+    )
+    for lam, beta, kkt in zip(path.lambdas, path.coefs, path.kkt_max_violation, strict=True):
+        print(f"lambda = {lam:.6f}: beta = {beta[0]:.6f}  (max KKT violation {kkt:.1e})")
+    print("F after each accepted update at lambda_max / 2:", [round(float(v), 8) for v in path.traces[1]])
+
+
 if __name__ == "__main__":
     main()
     newton_example()
+    lasso_example()
