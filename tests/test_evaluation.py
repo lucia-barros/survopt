@@ -119,3 +119,23 @@ def test_bootstrap_interval_covers_mean_and_counts_failures():
     # Standard error of the mean is 1/20, so the 95% interval is about 0.2 wide.
     assert 0.15 < upper - lower < 0.25
     assert 0 <= failed < 10
+
+
+def test_bootstrap_vector_statistic_matches_scalar_runs():
+    values = np.random.default_rng(2).normal(size=100)
+    lower, upper, _ = bootstrap_percentile_interval(
+        lambda i: [values[i].mean(), values[i].std()], 100, np.random.default_rng(3), n_boot=200
+    )
+    lo_mean, up_mean, _ = bootstrap_percentile_interval(
+        lambda i: values[i].mean(), 100, np.random.default_rng(3), n_boot=200
+    )
+    assert lower.shape == (2,)
+    np.testing.assert_allclose([lower[0], upper[0]], [lo_mean, up_mean], rtol=1e-14)
+
+
+def test_bootstrap_raises_when_every_resample_fails():
+    def statistic(index):
+        raise ValueError("always")
+
+    with pytest.raises(ValueError, match="every"):
+        bootstrap_percentile_interval(statistic, 10, np.random.default_rng(0), n_boot=5)

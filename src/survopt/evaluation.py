@@ -4,8 +4,8 @@
 * :func:`cv_log_likelihood_path` / :class:`ElasticNetCV` — choose the elastic-net
   penalty by the cross-validated partial log-likelihood of Verweij & van
   Houwelingen (1993), using only the data passed in (the outer training fold).
-* :func:`bootstrap_percentile_interval` — percentile bootstrap of a statistic of
-  test-set subjects.
+* :func:`bootstrap_samples` / :func:`bootstrap_percentile_interval` — percentile
+  bootstrap of a statistic of test-set subjects.
 """
 
 from __future__ import annotations
@@ -127,26 +127,45 @@ class ElasticNetCV(_SurvivalPredictor):
         return self
 
 
-def bootstrap_percentile_interval(
-    statistic: Callable[[NDArray[np.intp]], float],
+def bootstrap_samples(
+    statistic: Callable[[NDArray[np.intp]], ArrayLike],
     n: int,
     rng: np.random.Generator,
     n_boot: int = 1000,
-    level: float = 0.95,
-) -> tuple[float, float, int]:
-    """Percentile bootstrap interval of ``statistic(indices)`` over resampled subjects.
+) -> tuple[NDArray[np.float64], int]:
+    """Evaluate ``statistic`` on ``n_boot`` resamples of ``n`` subjects with replacement.
 
-    ``statistic`` receives an index array of length ``n`` drawn with replacement.
-    Resamples on which it raises ``ValueError`` (e.g. no comparable pairs) are
-    skipped and counted. Returns ``(lower, upper, n_failed)``.
+    ``statistic`` receives an index array of length ``n`` and returns a number or an
+    array of fixed shape ``s`` (e.g. several models' metrics on the same resample, so
+    that differences between them are paired). Resamples on which it raises
+    ``ValueError`` (e.g. no comparable pairs) are skipped and counted.
+
+    Returns ``(values, n_failed)`` with ``values`` of shape ``(n_boot - n_failed, *s)``.
     """
     values, failed = [], 0
     for _ in range(n_boot):
         index = rng.integers(0, n, size=n)
         try:
-            values.append(statistic(index))
+            values.append(np.asarray(statistic(index), dtype=float))
         except ValueError:
             failed += 1
+    if not values:
+        raise ValueError("the statistic failed on every bootstrap resample")
+    return np.stack(values), failed
+
+
+def bootstrap_percentile_interval(
+    statistic: Callable[[NDArray[np.intp]], ArrayLike],
+    n: int,
+    rng: np.random.Generator,
+    n_boot: int = 1000,
+    level: float = 0.95,
+) -> tuple[NDArray[np.float64], NDArray[np.float64], int]:
+    """Percentile bootstrap interval of ``statistic`` (see :func:`bootstrap_samples`).
+
+    Returns ``(lower, upper, n_failed)`` with ``lower`` and ``upper`` of shape ``s``.
+    """
+    values, failed = bootstrap_samples(statistic, n, rng, n_boot)
     alpha = (1.0 - level) / 2.0
-    lower, upper = np.quantile(values, [alpha, 1.0 - alpha])
-    return float(lower), float(upper), failed
+    lower, upper = np.quantile(values, [alpha, 1.0 - alpha], axis=0)
+    return lower, upper, failed
