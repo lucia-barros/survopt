@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from survopt.baseline import breslow_estimator
 from survopt.elasticnet import elastic_net_path, lambda_max
 from survopt.likelihood import CoxState
+from survopt.metrics import concordance_harrell
 from survopt.newton import fit_newton
 from survopt.risksets import build_risk_sets, event_group_sums, reverse_cumsum, risk_set_sums
 
@@ -91,7 +93,27 @@ def lasso_example() -> None:
     )
 
 
+def metrics_example() -> None:
+    """Walkthrough 5: Breslow baseline, survival curves and Harrell's C on the example."""
+    eta = X @ BETA
+    base = breslow_estimator(eta, TIME, EVENT)
+    print("\n== Breslow baseline at beta = log 2 ==")
+    print("event times              :", base.event_times)
+    print("Lambda0 at event times   :", base.cumulative_hazard)
+    grid = np.array([1.0, 2.0, 3.0, 4.0, 6.0])
+    print("grid                     :", grid)
+    print("S(t | x = 0) on grid     :", base.survival(np.array([0.0]), grid)[0])
+    print("S(t | x = 1) on grid     :", base.survival(np.array([np.log(2.0)]), grid)[0])
+    c = concordance_harrell(TIME, EVENT, eta)
+    print(
+        f"Harrell's C with risk = x log 2: {c.cindex:.6f} "
+        f"(concordant {c.concordant}, discordant {c.discordant}, tied risk {c.tied_risk}, "
+        f"comparable {c.comparable})"
+    )
+
+
 if __name__ == "__main__":
     main()
     newton_example()
     lasso_example()
+    metrics_example()

@@ -627,7 +627,14 @@ This is the same estimator whichever tie method was used to fit $\hat\beta$
 hazard at $x = 0$; libraries that centre covariates (lifelines) report it at
 $x = \bar x$, i.e. $\hat\Lambda_0(t)e^{\bar x^\top\hat\beta}$. Survival predictions
 $\hat S(t\mid x)$ are identical. $\hat\Lambda_0$ is a right-continuous step function;
-beyond the last event time it stays constant.
+beyond the last event time it stays constant. (lifelines' `predict_survival_function`
+interpolates $\hat\Lambda_0$ linearly between event times; SurvOpt and scikit-survival
+do not, so predictions agree exactly only at event times.)
+
+*Implementation.* With shifted weights $e^{\eta_i - s}$, $s=\max_i\eta_i$, the jumps
+$d_k/\tilde S^{(0)}_k$ are those of a reference subject with $\eta = s$ (cf. 4.7). SurvOpt
+stores them and evaluates $\hat\Lambda_0(t)e^{\eta} = \tilde\Lambda(t)\,e^{\eta - s}$ as
+$\exp(\eta - s + \log\tilde\Lambda(t))$, which neither overflows nor underflows.
 
 ## 10. Evaluation metrics
 
@@ -667,7 +674,9 @@ C_H = \frac{\sum_{(i,j)\ \text{comparable}}\Big(\mathbb{1}\{\hat\eta_i > \hat\et
 $$
 
 Pairs of tied event times are not comparable. $C_H$ depends on the censoring
-distribution (Uno et al., 2011).
+distribution (Uno et al., 2011). If there are no comparable pairs the index is
+undefined: SurvOpt raises an error (scikit-survival returns NaN or raises,
+depending on the case).
 
 ### 10.3 Uno's concordance index
 
