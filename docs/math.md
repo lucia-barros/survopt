@@ -775,10 +775,32 @@ stratified by the event indicator, so each fold has (almost) the same censoring
 rate; this is repeated $R$ times with different seeds. All tuning (the elastic
 net's $\lambda$) happens by an inner cross-validation on the training folds only.
 
+**Choosing $\lambda$: cross-validated partial likelihood** (Verweij & van
+Houwelingen, 1993). The partial likelihood of a small fold alone has tiny risk
+sets and is a poor score. Instead, with $\hat\beta_{-k}(\lambda)$ fitted without
+fold $k$ (inner folds of the outer training set),
+
+$$
+\mathrm{CVL}(\lambda) = \sum_{k=1}^{K}\Big[\ell\big(\hat\beta_{-k}(\lambda)\big) - \ell_{-k}\big(\hat\beta_{-k}(\lambda)\big)\Big], \tag{12.1}
+$$
+
+where $\ell$ is the log partial likelihood of all the (outer training) data and
+$\ell_{-k}$ that of the data without fold $k$. Each bracket is the log-likelihood
+contribution of fold $k$'s events, computed with the full risk sets. SurvOpt picks
+$\hat\lambda = \arg\max_\lambda \mathrm{CVL}(\lambda)$ on a log-spaced grid and refits.
+
 **Bootstrap percentile intervals.** For a fitted model and a held-out test set of
 size $m$, draw $B$ resamples of the test set with replacement, recompute the
 metric on each, and report the $2.5\%$ and $97.5\%$ quantiles. This captures
 test-set sampling variability only, not the variability of the fit.
+For the integrated Brier score the censoring weights $\hat G$ come from the
+training data and are held fixed, so (10.6)–(10.7) is a mean of per-subject terms
+
+$$
+\mathrm{IBS} = \frac1m\sum_{i=1}^m b_i, \qquad b_i = \frac{1}{t_M-t_1}\int_{t_1}^{t_M}\Big[\tfrac{\hat S(t\mid x_i)^2\,\mathbb 1\{y_i\le t,\delta_i=1\}}{\hat G(y_i)} + \tfrac{(1-\hat S(t\mid x_i))^2\,\mathbb 1\{y_i>t\}}{\hat G(t)}\Big]dt \tag{12.2}
+$$
+
+(trapezoid rule), and a bootstrap resample just averages resampled $b_i$.
 
 **Stability selection** (Meinshausen & Bühlmann, 2010). Draw $B$ subsamples of
 size $\lfloor n/2\rfloor$ without replacement, fit the elastic-net path on each, and
@@ -806,3 +828,4 @@ clinical effect.
 * Tseng, P. & Yun, S. (2009). A coordinate gradient descent method for nonsmooth separable minimization. *Math. Program.* 117, 387–423.
 * Uno, H., Cai, T., Pencina, M. J., D'Agostino, R. B. & Wei, L. J. (2011). On the C-statistics for evaluating overall adequacy of risk prediction procedures with censored survival data. *Stat. Med.* 30, 1105–1117.
 * Uno, H., Cai, T., Tian, L. & Wei, L. J. (2007). Evaluating prediction rules for t-year survivors with censored regression models. *JASA* 102, 527–537.
+* Verweij, P. J. M. & van Houwelingen, H. C. (1993). Cross-validation in survival analysis. *Stat. Med.* 12, 2305–2314.

@@ -15,6 +15,7 @@ from survopt.metrics import (
     concordance_harrell,
     concordance_uno,
     cumulative_dynamic_auc,
+    integrated_brier_contributions,
     integrated_brier_score,
     kaplan_meier,
 )
@@ -234,3 +235,32 @@ def test_metrics_reject_bad_inputs():
         cumulative_dynamic_auc(time, event, time, event, risk, [time.max()])
     with pytest.raises(ValueError, match="no comparable pairs"):
         concordance_harrell(np.array([1.0, 2.0]), np.array([False, True]), np.array([0.0, 1.0]))
+
+
+def test_subjects_followed_beyond_training_do_not_need_censoring_weights():
+    """G(y_i) is used only for events inside the window, eq. (10.5)-(10.6)."""
+    rng = np.random.default_rng(11)
+    train_time = rng.exponential(1.0, 80) + 0.01
+    train_event = rng.random(80) < 0.7
+    time = rng.exponential(1.0, 40) + 0.01
+    event = rng.random(40) < 0.7
+    time[0] = 0.5 * train_time.max()  # alive throughout the window below
+    times = np.quantile(train_time, [0.2, 0.3, 0.4, 0.5])
+    time[0] = max(time[0], times[-1] + 0.01)
+    surv = np.exp(-np.outer(rng.uniform(0.5, 2.0, 40), times))
+    risk = rng.normal(size=40)
+    args = (train_time, train_event)
+    before = (
+        brier_score(*args, time, event, surv, times)[1],
+        integrated_brier_contributions(*args, time, event, surv, times),
+        cumulative_dynamic_auc(*args, time, event, risk, times)[0],
+    )
+    moved = time.copy()
+    moved[0] = 10.0 * train_time.max()  # now beyond the last training time
+    after = (
+        brier_score(*args, moved, event, surv, times)[1],
+        integrated_brier_contributions(*args, moved, event, surv, times),
+        cumulative_dynamic_auc(*args, moved, event, risk, times)[0],
+    )
+    for a, b in zip(before, after, strict=True):
+        np.testing.assert_allclose(a, b, rtol=1e-14)

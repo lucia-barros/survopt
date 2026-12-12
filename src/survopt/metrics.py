@@ -92,6 +92,23 @@ def _ipcw_at(G: StepSurvival, times: NDArray[np.float64]) -> NDArray[np.float64]
     return G(times, extrapolate=False)
 
 
+def _inverse_censoring_at_events(
+    G: StepSurvival, time: NDArray[np.float64], event: NDArray[np.bool_], horizon: float
+) -> NDArray[np.float64]:
+    """``1 / G(y_i)`` for events with ``y_i <= horizon``, 0 for everyone else.
+
+    Only those subjects use their own censoring weight in (10.5)–(10.6), so ``G`` is
+    evaluated only there. Test subjects followed beyond the last training time, whose
+    ``G(y_i)`` is undefined but never used, are therefore allowed. A zero ``G`` gives
+    weight 0 (scikit-survival's convention for the Brier score).
+    """
+    inverse = np.zeros(time.shape[0])
+    needed = event & (time <= horizon)
+    G_y = _ipcw_at(G, time[needed])
+    inverse[needed] = np.divide(1.0, G_y, out=np.zeros_like(G_y), where=G_y > 0)
+    return inverse
+
+
 # --- concordance -----------------------------------------------------------------------
 
 
@@ -250,8 +267,7 @@ def cumulative_dynamic_auc(
         risk_arr = np.repeat(_check_risk(risk_arr, time_arr.shape[0])[:, None], times_arr.size, 1)
     if risk_arr.shape != (time_arr.shape[0], times_arr.size):
         raise ValueError("risk must have shape (n,) or (n, number of times)")
-    omega = np.zeros(time_arr.shape[0])
-    omega[event_arr] = 1.0 / _ipcw_at(G, time_arr[event_arr])
+    omega = _inverse_censoring_at_events(G, time_arr, event_arr, times_arr[-1])
 
     auc = np.empty(times_arr.size)
     for m, t in enumerate(times_arr):
@@ -308,9 +324,8 @@ def brier_score(
     if surv.shape != (time_arr.shape[0], times_arr.size):
         raise ValueError("survival must have shape (n, number of times)")
     G_t = _ipcw_at(G, times_arr)
-    G_y = _ipcw_at(G, time_arr)
     inv_G_t = np.divide(1.0, G_t, out=np.zeros_like(G_t), where=G_t > 0)
-    inv_G_y = np.divide(1.0, G_y, out=np.zeros_like(G_y), where=G_y > 0)
+    inv_G_y = _inverse_censoring_at_events(G, time_arr, event_arr, times_arr[-1])
     scores = np.empty(times_arr.size)
     for m, t in enumerate(times_arr):
         died = (time_arr <= t) & event_arr
@@ -320,6 +335,38 @@ def brier_score(
         )
         scores[m] = contribution.mean()
     return times_arr, scores
+
+
+def integrated_brier_contributions(
+    train_time: ArrayLike,
+    train_event: ArrayLike,
+    time: ArrayLike,
+    event: ArrayLike,
+    survival: ArrayLike,
+    times: ArrayLike,
+) -> NDArray[np.float64]:
+    """Per-subject contributions (eq. 12.2) whose mean is the integrated Brier score.
+
+    Because ``G`` comes from the training data, BS(t) in eq. (10.6) is an average of
+    per-subject terms, and so is its trapezoid integral (10.7). Returns shape (n,);
+    ``contributions.mean() == integrated_brier_score(...)``. Used for bootstrapping
+    the IBS over test subjects with the censoring weights held fixed.
+    """
+    G = censoring_kaplan_meier(train_time, train_event)
+    time_arr, event_arr = check_time_event(time, event)
+    times_arr = _check_eval_times(times, time_arr)
+    if times_arr.size < 2:
+        raise ValueError("at least two evaluation times are needed")
+    surv = np.asarray(survival, dtype=float)
+    if surv.shape != (time_arr.shape[0], times_arr.size):
+        raise ValueError("survival must have shape (n, number of times)")
+    G_t = _ipcw_at(G, times_arr)
+    inv_G_t = np.divide(1.0, G_t, out=np.zeros_like(G_t), where=G_t > 0)
+    inv_G_y = _inverse_censoring_at_events(G, time_arr, event_arr, times_arr[-1])
+    died = (time_arr[:, None] <= times_arr[None, :]) & event_arr[:, None]
+    alive = time_arr[:, None] > times_arr[None, :]
+    terms = surv**2 * died * inv_G_y[:, None] + (1.0 - surv) ** 2 * alive * inv_G_t[None, :]
+    return np.trapezoid(terms, times_arr, axis=1) / (times_arr[-1] - times_arr[0])
 
 
 def integrated_brier_score(

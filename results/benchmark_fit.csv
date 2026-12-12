@@ -1,0 +1,7 @@
+task,n,p,survopt_seconds,reference,reference_seconds,max_abs_coef_difference,reference_lambdas_computed,survopt_over_reference,machine,python
+cox_efron,1000,10,0.00183208,lifelines CoxPHFitter,0.0482638,2.43169e-07,,0.0379597,"x86_64, 4 CPUs",3.13.18
+cox_efron,10000,10,0.0134098,lifelines CoxPHFitter,0.0884592,2.87965e-07,,0.151593,"x86_64, 4 CPUs",3.13.18
+cox_efron,100000,10,0.235364,lifelines CoxPHFitter,0.298866,1.31328e-07,,0.787523,"x86_64, 4 CPUs",3.13.18
+elastic_net_path_50_lambdas,1000,10,0.297014,scikit-survival CoxnetSurvivalAnalysis,0.00479873,3.55788e-05,48,61.8942,"x86_64, 4 CPUs",3.13.18
+elastic_net_path_50_lambdas,10000,10,1.54067,scikit-survival CoxnetSurvivalAnalysis,0.0462286,4.80879e-05,48,33.3272,"x86_64, 4 CPUs",3.13.18
+elastic_net_path_50_lambdas,50000,10,5.85158,scikit-survival CoxnetSurvivalAnalysis,0.243399,5.11599e-05,47,24.0411,"x86_64, 4 CPUs",3.13.18
