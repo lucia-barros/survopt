@@ -12,7 +12,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 | 3. Newton–Raphson | `phase-3-newton` | done — CI green, merged |
 | 4. Elastic-net path | `phase-4-elasticnet` | done — CI green, merged |
 | 5. Baseline hazard + metrics | `phase-5-metrics` | done — CI green, merged |
-| 6. Experiments + README | `phase-6-experiments` | not started |
+| 6. Experiments + README | `phase-6-experiments` | done (see notes) |
 
 ## Phase 0 notes
 
@@ -104,6 +104,23 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
   CI green). Since then the full gate (ruff check, ruff format --check, pytest) is
   run immediately before every commit and CI is checked before every merge.
 
+### Phase 6
+
+- New: `residuals.py` (Schoenfeld residuals, Grambsch–Therneau test; matches
+  lifelines), `evaluation.py` (stratified folds, `ElasticNetCV` tuned by
+  cross-validated partial likelihood, bootstrap), per-subject IBS terms.
+- Censoring weights G are now evaluated only for events inside the evaluation
+  window (subjects followed beyond the last training time no longer raise).
+- Scripts: `experiment_cv.py`, `experiment_bootstrap.py`, `synthetic_recovery.py`,
+  `ph_checks.py`, `stability_selection.py`, `benchmark_fit.py`, `build_readme.py`,
+  `run_all.py`. All results in `results/`; README generated, `tests/test_readme.py`
+  checks it is current. Walkthrough `06_experiments.md`.
+- Exit criterion: every README number comes from `python scripts/run_all.py`.
+- Observed: lifelines 0.30.3 default Newton fails on 7/15 flchain folds; with
+  step_size 0.5 all converge (`results/cv_lifelines_retry.csv`).
+- Observed: PH rejected (Bonferroni) for veterans Karnofsky, rossi age and wexp,
+  flchain age — reported in README.
+
 ## Known issues
 
 - Speed of coordinate descent: pure NumPy inside a Python loop over coordinates;
@@ -115,7 +132,6 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Next step
 
-Phase 6: experiments (repeated stratified CV with inner tuning, bootstrap CIs,
-baselines KM / lifelines Cox / RSF, stability selection, Schoenfeld PH checks,
-synthetic coefficient recovery and coverage, scaling benchmark), README generated
-from results files, walkthrough 06.
+All phases done. Waiting for Lucía's review; after it, add "reviewed by Lucía" to
+the README Development note (in `scripts/build_readme.py`). Possible extensions
+inside scope: Numba inner loop for coordinate descent.
