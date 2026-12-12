@@ -555,10 +555,21 @@ $h_j$ needs the reverse cumsums of $w x_j$ and $w x_j^2$, also $O(n)$. A full
 cycle over the active set $\mathcal{A}$ costs $O(n\lvert\mathcal{A}\rvert)$ plus line-search
 evaluations of (4.6), $O(n)$ each.
 
-*Stopping rule.* A cycle ends the inner loop when
-$\max_j h_j (\Delta\beta_j)^2 \le \varepsilon$ (the largest objective decrease that
-a coordinate's Newton model predicts), and then KKT (7.3) is checked on all
-coordinates.
+*Stopping rule.* A sweep ends the inner loop when
+$\max_j h_j\lvert\Delta\beta_j\rvert \le \varepsilon$: $h_j\lvert\Delta\beta_j\rvert$ is, to
+first order, the change of coordinate $j$'s scaled score caused by its own update,
+i.e. the size of the KKT violation (7.3) that the update removed. Then KKT is
+checked on all coordinates (Section 8).
+
+*Rounding floor.* $F_\lambda$ is computed to a relative accuracy of about
+$\epsilon_{\text{mach}}$. A KKT violation $\kappa$ on coordinate $j$ corresponds to a
+predicted decrease $\lvert\Delta_j\rvert\approx\kappa^2/h_j$, which (7.8) can only
+confirm if it exceeds the rounding level of $F_\lambda$; this would cap the
+attainable KKT accuracy at $\kappa\approx\sqrt{\epsilon_{\text{mach}}\lvert F\rvert h_j}\approx10^{-8}$.
+SurvOpt therefore accepts the full step without the test (7.8) when
+$-\Delta_j \le 100\,\epsilon_{\text{mach}}(1+\lvert F_\lambda\rvert)$: at that point the
+one-dimensional convex problem is resolved to rounding precision and the Newton
+step cannot increase $F_\lambda$ by more than rounding.
 
 ### 7.4 Path and warm starts
 
